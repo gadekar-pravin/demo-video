@@ -18,10 +18,11 @@ The runner has no npm dependencies.
 ## Example
 
 A 62-second demo of the Radia Studio extension, recorded end to end by this tool from
-[`examples/radia-studio.demo.json`](examples/radia-studio.demo.json), with the Gemini `Achernar` voice. Click the
-image to watch it.
+[`examples/radia-studio.demo.json`](examples/radia-studio.demo.json), with the Gemini `Achernar` voice.
 
-[![Radia Studio demo video recorded with demo-video](docs/radia-studio-demo.jpg)](https://github.com/gadekar-pravin/demo-video/raw/main/docs/radia-studio-demo.mp4)
+https://github.com/user-attachments/assets/c4fc700a-90ab-4741-a9d7-3db05e2ef1e1
+
+[Download the MP4](https://github.com/gadekar-pravin/demo-video/raw/main/docs/radia-studio-demo.mp4) (5 MB).
 
 ## Requirements
 
@@ -199,7 +200,7 @@ pages and in the extension. Only run specs you trust.
 | `scripts/assemble.mjs` | Final MP4 and SRT |
 | `scripts/png.mjs` | Cursor and click-ripple images |
 | `examples/radia-studio.demo.json` | Complete example spec |
-| `docs/` | Example video and its poster image |
+| `docs/` | Example video |
 | `SKILL.md` | Instructions for Claude Code |
 | `NOTES.md` | Development status log |
 
