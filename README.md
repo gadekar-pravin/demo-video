@@ -21,7 +21,7 @@ A 62-second demo of the Radia Studio extension, recorded end to end by this tool
 [`examples/radia-studio.demo.json`](examples/radia-studio.demo.json), with the Gemini `Achernar` voice. Click the
 image to watch it.
 
-[![Radia Studio demo video recorded with demo-video](docs/radia-studio-demo.jpg)](docs/radia-studio-demo.mp4)
+[![Radia Studio demo video recorded with demo-video](docs/radia-studio-demo.jpg)](https://github.com/gadekar-pravin/demo-video/raw/main/docs/radia-studio-demo.mp4)
 
 ## Requirements
 
