@@ -193,3 +193,7 @@ pages and in the extension. Only run specs you trust.
 | `examples/radia-studio.demo.json` | Complete example spec |
 | `SKILL.md` | Instructions for Claude Code |
 | `NOTES.md` | Development status log |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
