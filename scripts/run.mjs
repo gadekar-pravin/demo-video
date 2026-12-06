@@ -304,18 +304,12 @@ async function locateIcon(device, region, scale, contentTop) {
     await ensureFrontmost();
     const base = grabFrame({ device, region, scale });
     await badgeMarker(true); await sleep(250);
-    if (process.env.DEMO_DEBUG) log('badge text now', JSON.stringify(await surfaces.extension.evaluate('chrome.action.getBadgeText({})')), 'sw targets', JSON.stringify((await listTargets(browser)).filter((t) => t.type === 'service_worker').map((t) => t.targetId.slice(0, 6) + (t.attached ? '+' : '-'))), 'ours', surfaces.extension.targetId.slice(0, 6));
     const f = grabFrame({ device, region, scale });
     await badgeMarker(false);
     const b = findBlobs(f, { baseline: base }).filter((x) => x.minX > region.width / 2 && x.maxY < contentTop).sort((a, c) => a.minY - c.minY)[0];
-    if (process.env.DEMO_DEBUG) log('badge try', i, JSON.stringify(b), 'all', JSON.stringify(findBlobs(f).map((x) => [x.minX, x.minY, x.n])), 'new', JSON.stringify(findBlobs(f, { baseline: base }).map((x) => [x.minX, x.minY, x.n])));
     if (b && prev && Math.abs(b.cx - prev.cx) < 1 && Math.abs(b.cy - prev.cy) < 1) return iconFromBadge(b);
     prev = b;
     await sleep(750);
-  }
-  if (process.env.DEMO_DEBUG) {
-    const f = grabFrame({ device, region, scale });
-    writeFileSync(join(outDir, 'debug-top.raw'), f.data.subarray(0, region.width * 3 * 160));
   }
   throw new Error('Calibration failed: toolbar button not found or never settled. Is the Chrome window frontmost and the extension pinned?');
 }

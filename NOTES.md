@@ -16,7 +16,6 @@
 - Chrome for Testing shows an "only for automated testing" infobar; `--test-type` didn't remove it.
 - Tab switches are instant; the cursor doesn't click the tab strip.
 - Gemini 3.8 TTS has no separate style field, and style text in the input is spoken, so delivery can't be directed yet.
-- `DEMO_DEBUG` logging in `run.mjs` is still there; remove it once calibration has stayed stable for a while.
 - Not yet tried on a second machine or by a colleague; the README install steps are unverified on a fresh setup.
 - If the example video is re-recorded, upload the new MP4 through GitHub's README editor to get a new
   user-attachments URL, and replace `docs/radia-studio-demo.mp4`.
@@ -50,5 +49,6 @@
   - `{extensionDir}` uses `pathToFileURL`.
 - Gemini voice: the key comes from the keychain service `gemini-api-key`. Style text was spoken verbatim, so it was
   removed from the request.
+- `DEMO_DEBUG` calibration logging removed from `run.mjs` (deletion only; checked with `node --check`, no new take).
 - Git: initialised and committed, pushed to GitHub, then made public with the README, license, description, topics
   and the embedded example video.
