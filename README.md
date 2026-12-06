@@ -94,7 +94,7 @@ Claude follows.
 
 ## The shot spec
 
-A spec is a JSON file. `examples/radia-studio.demo.json` is a complete, working example for a 60-second video with
+A spec is a JSON file. `examples/radia-studio.demo.json` is a complete, working example for a 54-second video with
 five beats. The main parts:
 
 - `name`: the output name (letters, digits, `.`, `-`, `_`).
@@ -106,8 +106,9 @@ five beats. The main parts:
   `{extensionOrigin}/demo/page.html`), or `{extensionDir}`, for example `file://{extensionDir}/demo/page.html`.
   `{extensionOrigin}` keeps long `file:///` paths out of the address bar.
 - `endCard` (optional): a closing card with an icon, title, subtitle, badges and a credit line, or your own image.
-- `beats`: the timed sections of the video. Each beat has the narration `text`, a `target` length in seconds, and a
-  list of `actions`. A beat may also have a `zoom` that eases in toward one area of the screen and back out.
+- `beats`: the timed sections of the video. Each beat has the narration `text`, an optional minimum `target` length in
+  seconds, and a list of `actions`. A beat may also have a `zoom` that eases in toward one area of the screen and back
+  out.
 
 A beat lasts at least its `target`, and at least as long as its narration plus `padSeconds`. Narration is never sped up; a slow page makes the
 beat longer instead.
