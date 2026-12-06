@@ -15,6 +15,14 @@ written, so a broken demo is never saved as the final video.
 
 The runner has no npm dependencies.
 
+## Example
+
+A 62-second demo of the Radia Studio extension, recorded end to end by this tool from
+[`examples/radia-studio.demo.json`](examples/radia-studio.demo.json), with the Gemini `Achernar` voice. Click the
+image to watch it.
+
+[![Radia Studio demo video recorded with demo-video](docs/radia-studio-demo.jpg)](docs/radia-studio-demo.mp4)
+
 ## Requirements
 
 - macOS (screen capture uses AVFoundation), with the Chrome window on display 0.
@@ -191,6 +199,7 @@ pages and in the extension. Only run specs you trust.
 | `scripts/assemble.mjs` | Final MP4 and SRT |
 | `scripts/png.mjs` | Cursor and click-ripple images |
 | `examples/radia-studio.demo.json` | Complete example spec |
+| `docs/` | Example video and its poster image |
 | `SKILL.md` | Instructions for Claude Code |
 | `NOTES.md` | Development status log |
 
