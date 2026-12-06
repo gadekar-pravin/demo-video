@@ -2,9 +2,9 @@
 
 ## Where things stand
 
-- The full 60-second Radia Studio video records end to end: all 5 beats, every `expect` passing, Gemini
-  `gemini-3.8-flash-tts` voice `Achernar`. Latest take: `examples/out/radia-studio/radia-studio.mp4` (61.7 s,
-  1920x1080). Narration starts within 0.01 s of each beat start.
+- The Radia Studio video records end to end in regular Google Chrome 158: all 5 beats, every `expect` passing,
+  Gemini `gemini-3.8-flash-tts` voice `Achernar`, a zoom on the side panel and an end card. Latest take:
+  `examples/out/radia-studio/radia-studio.mp4` (53.6 s, 1920x1080); each beat runs about 0.45 s past its narration.
 - The repo is public at https://github.com/gadekar-pravin/demo-video (branch `main`, MIT license), with a
   description and topics. It is also linked as a Claude Code skill: `~/.claude/skills/demo-video` points here.
 - `README.md` is written for colleagues: requirements, quick start, the shot spec, narration and key setup, known
@@ -13,12 +13,12 @@
 
 ## Open items
 
-- Chrome for Testing shows an "only for automated testing" infobar; `--test-type` didn't remove it.
 - Tab switches are instant; the cursor doesn't click the tab strip.
 - Gemini 3.8 TTS has no separate style field, and style text in the input is spoken, so delivery can't be directed yet.
 - Not yet tried on a second machine or by a colleague; the README install steps are unverified on a fresh setup.
 - If the example video is re-recorded, upload the new MP4 through GitHub's README editor to get a new
   user-attachments URL, and replace `docs/radia-studio-demo.mp4`.
+- The end card and zoom have only been tried with the Radia Studio spec.
 
 ## History (2026-12-06)
 
@@ -52,3 +52,8 @@
 - `DEMO_DEBUG` calibration logging removed from `run.mjs` (deletion only; checked with `node --check`, no new take).
 - Git: initialised and committed, pushed to GitHub, then made public with the README, license, description, topics
   and the embedded example video.
+- Regular Chrome (commit `a62078e`): the runner now defaults to `/Applications/Google Chrome.app` and loads the
+  extension with CDP `Extensions.loadUnpacked` (needs `--enable-unsafe-extension-debugging`), so the Chrome for
+  Testing infobar is gone. `CHROME_BIN` still overrides. Also added `{extensionOrigin}` (a temporary 127.0.0.1
+  server for extension pages), a per-beat `zoom`, an `endCard`, and the `closePanel` action. Re-recorded the example
+  video (53.6 s) with these.
