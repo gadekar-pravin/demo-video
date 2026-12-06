@@ -2,6 +2,7 @@
 // Check the prerequisites for recording a demo. Prints no secrets.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { defaultChromeBin } from './cdp.mjs';
 import { findScreenDevice } from './capture.mjs';
 import { geminiKey, KEY_FILE, KEYCHAIN_SERVICE, keychainItemExists } from './tts.mjs';
 
@@ -14,11 +15,11 @@ check('ffmpeg', () => String(execFileSync('ffmpeg', ['-version'])).split('\n')[0
 check('ffprobe', () => { execFileSync('ffprobe', ['-version']); });
 check('ffmpeg h264_videotoolbox', () => { if (!String(execFileSync('ffmpeg', ['-hide_banner', '-encoders'])).includes('h264_videotoolbox')) throw new Error('missing'); });
 check('Screen capture device', () => `device ${findScreenDevice(0)} (Screen Recording permission is needed for the app running this)`);
-check('CHROME_BIN', () => {
-  const b = process.env.CHROME_BIN;
-  if (!b) throw new Error('not set. Install Chrome for Testing (npx @puppeteer/browsers install chrome@stable) and export CHROME_BIN');
+check('Chrome binary', () => {
+  const b = process.env.CHROME_BIN || defaultChromeBin();
+  if (!b) throw new Error('not found. Install Google Chrome or set CHROME_BIN to a Chrome binary');
   if (!existsSync(b)) throw new Error(`not found: ${b}`);
-  return String(execFileSync(b, ['--version'])).trim();
+  return `${String(execFileSync(b, ['--version'])).trim()} (${process.env.CHROME_BIN ? 'CHROME_BIN' : 'default'})`;
 });
 check('say (dry-run narration)', () => { execFileSync('which', ['say']); });
 check('GEMINI_API_KEY', () => {

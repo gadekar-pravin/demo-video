@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Record a narrated Chrome-extension demo from a .demo.json shot spec.
 //   node scripts/run.mjs <spec.demo.json> [--out <dir>] [--beats 1,2] [--assemble-only]
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, mkdtempSync, renameSync } from 'node:fs';
-import { dirname, resolve, join, relative } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, mkdtempSync, renameSync, createReadStream, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, resolve, join, relative, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { launchChrome, attach, listTargets, waitFor, sleep } from './cdp.mjs';
+import { launchChrome, defaultChromeBin, attach, listTargets, waitFor, sleep } from './cdp.mjs';
 import { narrate } from './tts.mjs';
 import { findScreenDevice, grabFrame, findBlobs, startRecording } from './capture.mjs';
 import { assemble } from './assemble.mjs';
@@ -24,12 +25,13 @@ if (!specPath || !existsSync(specPath)) {
 const spec = JSON.parse(readFileSync(specPath, 'utf8'));
 if (!/^[\w.-]+$/.test(spec.name || '')) { console.error('spec.name must use only letters, digits, dot, dash or underscore.'); process.exit(2); }
 const specDir = dirname(specPath);
+const extDir = resolve(specDir, spec.extension.path);
 const outDir = resolve(flag('--out') || join(specDir, 'out', spec.name));
 mkdirSync(outDir, { recursive: true });
 const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
 
 if (flag('--assemble-only')) {
-  const r = assemble(outDir, spec);
+  const r = assemble(outDir, { ...spec, _extDir: extDir, _specDir: specDir });
   log(`wrote ${r.outFile} (${r.total.toFixed(2)} s)`);
   process.exit(0);
 }
@@ -47,11 +49,10 @@ for (const b of beats) {
 }
 
 // 2. Fresh profile with the extension pinned to the toolbar.
-const extDir = resolve(specDir, spec.extension.path);
-const extId = [...createHash('sha256').update(extDir).digest('hex').slice(0, 32)]
+let extId = [...createHash('sha256').update(extDir).digest('hex').slice(0, 32)]
   .map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
-const chromeBin = process.env.CHROME_BIN || spec.chrome?.bin;
-if (!chromeBin || !existsSync(chromeBin)) throw new Error('Set CHROME_BIN to a Chrome for Testing binary (branded Chrome ignores --load-extension).');
+const chromeBin = process.env.CHROME_BIN || spec.chrome?.bin || defaultChromeBin();
+if (!chromeBin || !existsSync(chromeBin)) throw new Error('Install Google Chrome or set CHROME_BIN to a Chrome binary.');
 // A unique throwaway profile per take; only this directory is ever deleted.
 const profileDir = mkdtempSync(join(tmpdir(), 'demo-video-profile-'));
 mkdirSync(join(profileDir, 'Default'), { recursive: true });
@@ -62,6 +63,29 @@ writeFileSync(join(profileDir, 'Default', 'Preferences'), JSON.stringify({
   signin: { allowed: false },
 }));
 const win = { width: 1920, height: 1050, left: 0, top: 0, display: 0, ...spec.window };
+
+// Optional ephemeral localhost static server for tabs that use {extensionOrigin} (avoids file:/// paths in URL bar).
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json',
+};
+let extServer = null;
+let extOrigin = null;
+if ((spec.setup?.tabs || []).some((t) => typeof t.url === 'string' && t.url.includes('{extensionOrigin}'))) {
+  extServer = createServer((req, res) => {
+    const reqPath = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+    const filePath = resolve(extDir, reqPath);
+    if (!filePath.startsWith(extDir + sep) || !existsSync(filePath) || !statSync(filePath).isFile()) {
+      res.writeHead(404); res.end('Not found'); return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[extname(filePath).toLowerCase()] || 'application/octet-stream' });
+    createReadStream(filePath).pipe(res);
+  });
+  await new Promise((r, rej) => { extServer.listen(0, '127.0.0.1', r); extServer.once('error', rej); });
+  extOrigin = `http://127.0.0.1:${extServer.address().port}`;
+  log(`static server ${extOrigin} -> ${extDir}`);
+}
 
 console.log('\nKeep your mouse pointer on another display and do not touch the keyboard until the take ends.\n');
 const browser = await launchChrome({
@@ -170,6 +194,21 @@ const actions = {
     tl.clicks.push({ t: now(), ...icon });
     await browser.send('Extensions.triggerAction', { id: extId, targetId: await siteTabId() });
     await attachPanel();
+  },
+  async closePanel() {
+    if (!panelOpen) return;
+    await surfaces.extension.evaluate(`(async () => {
+      const tabs = await chrome.tabs.query({});
+      for (const w of new Set(tabs.map((t) => t.windowId))) await chrome.sidePanel.close({ windowId: w }).catch(() => {});
+      return true;
+    })()`);
+    await waitFor(
+      async () => !(await listTargets(browser)).some((x) => x.url.includes(spec.extension.sidePanelPath || 'sidepanel')),
+      { timeout: 4000, label: 'side panel closed' }
+    );
+    delete surfaces.panel;
+    panelOpen = false;
+    await sleep(250);
   },
   async click(a) {
     const p = await elementCenter(a.surface, a.selector, a.text);
@@ -341,6 +380,9 @@ async function injectMarker(surface, on) {
 }
 
 try {
+  // Load unpacked via CDP (works on branded Google Chrome with zero "Chrome for Testing" infobar).
+  const loaded = await browser.send('Extensions.loadUnpacked', { path: extDir });
+  if (loaded?.id) extId = loaded.id;
   const sw = await waitFor(async () => (await listTargets(browser)).find((t) => t.url.startsWith(`chrome-extension://${extId}/`) && t.type === 'service_worker'), { label: 'extension service worker' });
   surfaces.extension = await attach(browser, sw.targetId);
 
@@ -350,8 +392,11 @@ try {
     const targetId = i === 0 ? first.targetId : (await browser.send('Target.createTarget', { url: 'about:blank' })).targetId;
     const s = await attach(browser, targetId);
     await s.send('Page.enable');
-    // {extensionDir} lets a spec open files shipped with the extension (for example a demo page).
-    await s.send('Page.navigate', { url: tab.url.replace('file://{extensionDir}', pathToFileURL(extDir).href).replace('{extensionDir}', pathToFileURL(extDir).pathname) });
+    // {extensionOrigin} serves files from extDir over 127.0.0.1; {extensionDir} opens them via file://.
+    let resolvedUrl = tab.url;
+    if (extOrigin) resolvedUrl = resolvedUrl.replaceAll('{extensionOrigin}', extOrigin);
+    resolvedUrl = resolvedUrl.replace('file://{extensionDir}', pathToFileURL(extDir).href).replace('{extensionDir}', pathToFileURL(extDir).pathname);
+    await s.send('Page.navigate', { url: resolvedUrl });
     await waitFor(() => s.evaluate('document.readyState === "complete"'), { timeout: 30000, label: `${tab.as} load` });
     surfaces[tab.as] = s; tabSurfaces.add(tab.as);
   }
@@ -430,7 +475,12 @@ try {
     if (elapsed < minDur) await sleep((minDur - elapsed) * 1000);
     if (recError) throw recError;
     const dur = now() - bStart;
-    tl.beats.push({ id: b.id, text: b.text, start: bStart, duration: dur, audio: b._audio && relative(outDir, b._audio), audioDuration: b._audioDuration, overrun: elapsed > minDur ? +(elapsed - minDur).toFixed(2) : 0 });
+    tl.beats.push({
+      id: b.id, text: b.text, start: bStart, duration: dur,
+      audio: b._audio && relative(outDir, b._audio), audioDuration: b._audioDuration,
+      ...(b.zoom ? { zoom: b.zoom } : {}),
+      overrun: elapsed > minDur ? +(elapsed - minDur).toFixed(2) : 0,
+    });
     tl.cursor.push({ t: now(), ...cursorPos });
   }
   await sleep((spec.postRollSeconds ?? 0.5) * 1000);
@@ -447,6 +497,7 @@ try {
     log('TAKE FAILED:', e.message);
   } finally {
     await browser.close();
+    if (extServer) await new Promise((r) => extServer.close(r));
     rmSync(profileDir, { recursive: true, force: true });
   }
 }
@@ -458,6 +509,6 @@ if (tl.error) {
 }
 renameSync(join(outDir, 'capture.part.mp4'), join(outDir, 'capture.mp4'));
 writeFileSync(join(outDir, 'timeline.json'), JSON.stringify(tl, null, 2));
-const r = assemble(outDir, spec);
+const r = assemble(outDir, { ...spec, _extDir: extDir, _specDir: specDir });
 for (const b of tl.beats) log(`beat "${b.id}": start ${b.start.toFixed(2)} s, ${b.duration.toFixed(2)} s, narration ${b.audioDuration?.toFixed(2) ?? '-'} s${b.overrun ? `, actions overran by ${b.overrun} s` : ''}`);
 log(`wrote ${r.outFile} (${r.total.toFixed(2)} s)`);

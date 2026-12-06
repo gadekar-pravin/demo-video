@@ -1,10 +1,20 @@
 // Minimal Chrome DevTools Protocol client over --remote-debugging-pipe.
 // No dependencies. Supports flattened sessions, events, and per-call timeouts.
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launchChrome({ bin, extDir, profileDir, headless = false, args = [] }) {
+const DEFAULT_CHROME_PATHS = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary',
+];
+
+export function defaultChromeBin() {
+  return DEFAULT_CHROME_PATHS.find((p) => existsSync(p)) || null;
+}
+
+export async function launchChrome({ bin, extDir, profileDir, headless = false, loadViaFlag = false, args = [] }) {
   const flags = [
     '--remote-debugging-pipe',
     '--enable-unsafe-extension-debugging',
@@ -14,7 +24,7 @@ export async function launchChrome({ bin, extDir, profileDir, headless = false, 
     '--disable-search-engine-choice-screen',
     '--disable-features=Translate,MediaRouter,Compose,ComposeProactiveNudge,AutofillAi',
     '--hide-crash-restore-bubble',
-    ...(extDir ? [`--load-extension=${extDir}`, `--disable-extensions-except=${extDir}`] : []),
+    ...(extDir && loadViaFlag ? [`--load-extension=${extDir}`, `--disable-extensions-except=${extDir}`] : []),
     ...(headless ? ['--headless=new'] : []),
     ...args,
     'about:blank',

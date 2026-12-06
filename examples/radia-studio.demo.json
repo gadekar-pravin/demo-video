@@ -4,11 +4,6 @@
     "path": "../../TSAI/EAG-V4/Assignment-01/radia-studio",
     "sidePanelPath": "sidepanel/sidepanel.html"
   },
-  "chrome": {
-    "args": [
-      "--test-type"
-    ]
-  },
   "window": {
     "width": 1920,
     "height": 1050,
@@ -27,14 +22,29 @@
     "model": "gemini-3.8-flash-tts",
     "voice": "Achernar"
   },
-  "padSeconds": 0.6,
+  "padSeconds": 0.45,
   "preRollSeconds": 1,
-  "postRollSeconds": 0.6,
+  "postRollSeconds": 0.4,
   "cursor": {
     "start": {
       "x": 0.55,
       "y": 0.42
     }
+  },
+  "endCard": {
+    "duration": 2.5,
+    "fade": 0.4,
+    "icon": "icons/icon-128.png",
+    "title": "Radia Studio",
+    "subtitle": "Turn page colors into editable geometric SVG & CSS headers.",
+    "badges": [
+      "Chrome Manifest V3",
+      "Zero-LLM Architecture",
+      "Editable SVG & CSS"
+    ],
+    "credit": "Built by Pravin Gadekar · Demo automated with Claude Code",
+    "background": "#090B10",
+    "accent": "#60A5FA"
   },
   "setup": {
     "tabs": [
@@ -44,7 +54,7 @@
       },
       {
         "as": "demo",
-        "url": "file://{extensionDir}/demo/header-preview.html"
+        "url": "{extensionOrigin}/demo/header-preview.html"
       }
     ],
     "actions": [
@@ -66,7 +76,6 @@
   "beats": [
     {
       "id": "instant-utility",
-      "target": 10,
       "text": "This is Radia Studio, a Chrome extension that turns any website's colors into a geometric header. One click on the toolbar icon, and it has already pulled Stripe's palette into a ready-to-use header preview.",
       "actions": [
         {
@@ -74,7 +83,7 @@
         },
         {
           "toolbarClick": {
-            "moveMs": 1000
+            "moveMs": 950
           }
         },
         {
@@ -96,33 +105,40 @@
           "move": {
             "surface": "panel",
             "selector": "#preview-canvas",
-            "ms": 900
+            "ms": 850
           }
         }
       ]
     },
     {
       "id": "palette-control",
-      "target": 10,
       "text": "I can swap the background and accent in one click and try a different layout while the source page stays right beside it.",
+      "zoom": {
+        "scale": 1.32,
+        "anchorX": 0.96,
+        "anchorY": 0.36,
+        "ramp": 0.55
+      },
       "actions": [
         {
-          "hold": 0.4
+          "hold": 0.35
         },
         {
           "click": {
             "surface": "panel",
-            "selector": "#btn-swap-bg-accent"
+            "selector": "#btn-swap-bg-accent",
+            "moveMs": 550
           }
         },
         {
-          "hold": 1.6
+          "hold": 1.35
         },
         {
           "click": {
             "surface": "panel",
             "selector": ".preset-pill",
-            "text": "Corner Bloom"
+            "text": "Corner Bloom",
+            "moveMs": 520
           }
         },
         {
@@ -133,30 +149,30 @@
           }
         },
         {
-          "hold": 1.0
+          "hold": 0.7
         },
         {
           "move": {
             "surface": "site",
-            "x": 0.4,
+            "x": 0.42,
             "y": 0.45,
-            "ms": 1200
+            "ms": 900
           }
         }
       ]
     },
     {
       "id": "studio",
-      "target": 14,
       "text": "For something custom, Edit in Studio opens this exact design full-screen. Every stroke I draw mirrors around the ring. Undo, redo — instant.",
       "actions": [
         {
-          "hold": 0.3
+          "hold": 0.2
         },
         {
           "click": {
             "surface": "panel",
-            "selector": "#btn-open-studio"
+            "selector": "#btn-open-studio",
+            "moveMs": 500
           }
         },
         {
@@ -166,39 +182,53 @@
           }
         },
         {
+          "closePanel": {}
+        },
+        {
           "waitFor": {
             "surface": "studio",
             "selector": "#studio-canvas"
           }
         },
         {
-          "hold": 1.0
+          "hold": 0.45
+        },
+        {
+          "click": {
+            "surface": "studio",
+            "selector": "button.tb-fold-pill[data-folds=\"12\"]",
+            "moveMs": 420
+          }
+        },
+        {
+          "click": {
+            "surface": "studio",
+            "selector": "#brush-stroke-roles button[data-role=\"secondary\"]",
+            "moveMs": 450
+          }
         },
         {
           "drag": {
             "surface": "studio",
             "selector": "#studio-canvas",
-            "ms": 1800,
+            "moveMs": 420,
+            "ms": 1350,
             "path": [
               [
-                0.6875,
-                0.66
+                0.758,
+                0.52
               ],
               [
-                0.75,
-                0.5
+                0.742,
+                0.41
               ],
               [
-                0.825,
-                0.43
+                0.758,
+                0.30
               ],
               [
-                0.9,
-                0.5
-              ],
-              [
-                0.956,
-                0.66
+                0.766,
+                0.21
               ]
             ]
           }
@@ -210,15 +240,13 @@
           }
         },
         {
-          "hold": 1.2
+          "hold": 0.45
         },
         {
-          "key": {
+          "click": {
             "surface": "studio",
-            "key": "z",
-            "modifiers": [
-              "meta"
-            ]
+            "selector": "#btn-undo",
+            "moveMs": 380
           }
         },
         {
@@ -228,16 +256,13 @@
           }
         },
         {
-          "hold": 1.0
+          "hold": 0.65
         },
         {
-          "key": {
+          "click": {
             "surface": "studio",
-            "key": "z",
-            "modifiers": [
-              "meta",
-              "shift"
-            ]
+            "selector": "#btn-redo",
+            "moveMs": 260
           }
         },
         {
@@ -250,29 +275,29 @@
     },
     {
       "id": "handoff",
-      "target": 14,
       "text": "When it looks right, Copy CSS gives me one self-contained snippet. I paste it into a real landing page, and the header appears behind the headline and call to action.",
       "actions": [
         {
-          "hold": 0.3
+          "hold": 0.25
         },
         {
           "grantClipboard": {}
         },
         {
           "click": {
-            "surface": "panel",
-            "selector": "#btn-copy-css"
+            "surface": "studio",
+            "selector": "#btn-copy-css",
+            "moveMs": 480
           }
         },
         {
           "expect": {
-            "surface": "panel",
+            "surface": "studio",
             "selector": "#btn-copy-css[data-copied]"
           }
         },
         {
-          "hold": 1.0
+          "hold": 0.85
         },
         {
           "activate": {
@@ -282,7 +307,8 @@
         {
           "click": {
             "surface": "demo",
-            "selector": "#css-input"
+            "selector": "#css-input",
+            "moveMs": 500
           }
         },
         {
@@ -314,23 +340,23 @@
           "move": {
             "surface": "demo",
             "selector": "#hero-banner",
-            "ms": 900
+            "ms": 800
           }
         }
       ]
     },
     {
       "id": "layouts",
-      "target": 10,
       "text": "And it holds up in real layouts: a wide desktop header and a narrow mobile card. Sample, refine, and ship — in under a minute.",
       "actions": [
         {
-          "hold": 0.3
+          "hold": 0.25
         },
         {
           "click": {
             "surface": "demo",
-            "selector": "[data-frame=\"wide\"]"
+            "selector": "[data-frame=\"wide\"]",
+            "moveMs": 480
           }
         },
         {
@@ -341,12 +367,13 @@
           }
         },
         {
-          "hold": 1.5
+          "hold": 1.35
         },
         {
           "click": {
             "surface": "demo",
-            "selector": "[data-frame=\"narrow\"]"
+            "selector": "[data-frame=\"narrow\"]",
+            "moveMs": 420
           }
         },
         {
